@@ -37,47 +37,6 @@
     window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && setMenu(false));
   }
 
-  /* ------------------------------------------------------------------- Hero slideshow */
-  const hero = $('[data-hero]');
-  if (hero) {
-    const slides = $$('.hero__slide', hero);
-    const dots = $$('.hero__dot', hero);
-    const pauseBtn = $('[data-pause]', hero);
-    let index = 0;
-    let timer = null;
-    let paused = false;
-    const show = (n) => {
-      index = (n + slides.length) % slides.length;
-      slides.forEach((s, i) => s.classList.toggle('is-active', i === index));
-      dots.forEach((d, i) => {
-        d.classList.toggle('is-active', i === index);
-        if (i === index) d.setAttribute('aria-current', 'true');
-        else d.removeAttribute('aria-current');
-      });
-    };
-    const stop = () => (clearInterval(timer), (timer = null));
-    const play = () => {
-      if (reduce || paused || slides.length < 2) return;
-      stop();
-      timer = setInterval(() => show(index + 1), 6500);
-    };
-    dots.forEach((d) => d.addEventListener('click', () => (show(Number(d.dataset.dot)), play())));
-    if (pauseBtn) {
-      pauseBtn.addEventListener('click', () => {
-        paused = !paused;
-        pauseBtn.setAttribute('aria-pressed', String(paused));
-        pauseBtn.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-        paused ? stop() : play();
-      });
-    }
-    hero.addEventListener('mouseenter', stop);
-    hero.addEventListener('mouseleave', play);
-    hero.addEventListener('focusin', stop);
-    hero.addEventListener('focusout', play);
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
-    play();
-  }
-
   /* ----------------------------------------------------------------------- Carousels */
   $$('.rail').forEach((root) => {
     const track = $('.rail__track', root);
@@ -153,7 +112,6 @@
               .join('')}</div>`
           : '';
       const rows = (SITE.sizeGuide || []).map((r) => `<tr><th scope="row">${r.size}</th><td>${r.bust}</td><td>${r.hip}</td></tr>`).join('');
-      const mail = `mailto:${esc(SITE.email)}?subject=${encodeURIComponent('Order: ' + p.name)}&body=${encodeURIComponent(`Hi Nixz,\n\nI'd like to order the ${p.name} (${money(p.price)}).\nSize: \n\nThank you!`)}`;
       return `<div class="sheet__media">
   <div class="sheet__main"><img src="${esc(p.images[0])}" alt="${esc(p.name)}" data-main></div>
   ${thumbs}
@@ -162,15 +120,8 @@
   <p class="sheet__cat">${esc(p.catLabel)}${p.therapist ? ' · Therapist range' : ''}</p>
   <h2 class="sheet__title" id="sheet-title">${esc(p.name)}</h2>
   <p class="sheet__price">${money(p.price)}</p>
-  <ol class="sheet__steps">
-    <li>Call us on ${esc(SITE.phone)}, or email your order.</li>
-    <li>Tell us the piece and your size. We’ll help with fit.</li>
-    <li>Collect in store at La Lucia Mall. Items put on hold must be collected within 3–4 working days.</li>
-  </ol>
-  <div class="sheet__actions">
-    <a class="btn" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a>
-    <a class="btn btn--ghost" href="${mail}">Email your order</a>
-  </div>
+  ${window.NixzWA.panel(p)}
+  <p class="sheet__call">Prefer to talk? <a class="ulink" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a></p>
   <div class="sheet__more">
     <details><summary>Size guide</summary><div>
       <table class="table"><thead><tr><th scope="col">Size</th><th scope="col">Bust cm</th><th scope="col">Hip cm</th></tr></thead><tbody>${rows}</tbody></table>

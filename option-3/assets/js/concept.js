@@ -29,6 +29,8 @@
 
   const setMenu = (open) => {
     if (!menu || !burger) return;
+    // The banner sits above the header, so start the menu links below wherever the header ends.
+    if (open && hdr) menu.style.setProperty('--menu-top', Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) + 'px');
     menu.classList.toggle('is-open', open);
     menu.setAttribute('aria-hidden', String(!open));
     burger.setAttribute('aria-expanded', String(open));
@@ -104,7 +106,6 @@
               .join('')}</div>`
           : '';
       const rows = (SITE.sizeGuide || []).map((r) => `<tr><th scope="row">${r.size}</th><td>${r.bust}</td><td>${r.hip}</td></tr>`).join('');
-      const mail = `mailto:${esc(SITE.email)}?subject=${encodeURIComponent('Order: ' + p.name)}&body=${encodeURIComponent(`Hi Nixz,\n\nI'd like to order the ${p.name} (${money(p.price)}).\nSize: \n\nThank you!`)}`;
       return `<div class="sheet__media">
   <div class="sheet__main"><img src="${esc(p.images[0])}" alt="${esc(p.name)}" data-main></div>
   ${thumbs}
@@ -113,15 +114,8 @@
   <p class="sheet__cat">${esc(p.catLabel)}${p.therapist ? ' · Therapist range' : ''}</p>
   <h2 class="sheet__title" id="sheet-title">${esc(p.name)}</h2>
   <p class="sheet__price">${money(p.price)}</p>
-  <ol class="sheet__steps">
-    <li>Call us on ${esc(SITE.phone)}, or email your order.</li>
-    <li>Tell us the piece and your size. We’ll help with fit.</li>
-    <li>Collect in store at La Lucia Mall. Items put on hold must be collected within 3–4 working days.</li>
-  </ol>
-  <div class="sheet__actions">
-    <a class="btn" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a>
-    <a class="btn btn--line" href="${mail}">Email your order</a>
-  </div>
+  ${window.NixzWA.panel(p)}
+  <p class="sheet__call">Prefer to talk? <a class="ulink" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a></p>
   <div class="sheet__more">
     <details><summary>Size guide</summary><div>
       <table class="table"><thead><tr><th scope="col">Size</th><th scope="col">Bust cm</th><th scope="col">Hip cm</th></tr></thead><tbody>${rows}</tbody></table>
@@ -208,9 +202,13 @@
         ? `Size ${row.size}: bust ${row.bust} cm, hip ${row.hip} cm`
         : state.size === '44'
           ? 'Size 44 is available to order on request'
-          : 'Not sure? Call us and we’ll help you choose';
+          : 'Not sure? Message us and we’ll help you choose';
       const all = matches();
       const list = all.slice(0, 4);
+      const what =
+        state.cat === 'all' ? 'a few pieces from the collection' : state.cat === 'therapist' ? 'the Therapist Range' : (CATS.find((c) => c.id === state.cat) || {}).label.toLowerCase();
+      const mySize = row ? `I'm size ${row.size}.` : state.size === '44' ? "I'm size 44, which is on request." : "I'm not sure of my size yet.";
+      const wa = window.NixzWA.link(`Hi Nixz! I tried "Find your fit" on your website. I'm looking for ${what}. ${mySize} Could you help me?`);
       const jump = state.cat === 'all' || state.cat === 'therapist' ? (state.cat === 'therapist' ? '#therapist' : '#shop') : '#shop';
       result.innerHTML = `<p class="quiz__step">Your matches</p>
 <h3 tabindex="-1" data-result-title>Here’s what we’d show you</h3>
@@ -219,7 +217,7 @@
         .map((p) => `<button class="mini" type="button" data-open="${esc(p.slug)}"><span class="mini__img"><img src="${esc(p.images[0])}" alt="${esc(p.name)}" loading="lazy"></span><b>${esc(p.name)}</b><span>${money(p.price)}</span></button>`)
         .join('')}</div>
 <div class="quiz__actions">
-  <a class="btn" href="tel:${esc(SITE.tel)}">Call to order</a>
+  <a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">Order on WhatsApp</a>
   <a class="btn btn--line" href="${jump}"${state.cat && state.cat !== 'all' && state.cat !== 'therapist' ? ` data-go="${esc(state.cat)}"` : ''}>See all ${all.length} in the shop</a>
   <button class="btn btn--line" type="button" data-quiz-restart>Start again</button>
 </div>`;

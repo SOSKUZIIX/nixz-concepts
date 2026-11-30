@@ -52,74 +52,6 @@
     window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && setMenu(false));
   }
 
-  /* -------------------------------------------------------- Announcement bar */
-  const announce = $('[data-announce]');
-  if (announce && !reduceMotion) {
-    const msgs = $$('.announce__msg', announce);
-    if (msgs.length > 1) {
-      let i = 0;
-      let hovering = false;
-      announce.addEventListener('mouseenter', () => (hovering = true));
-      announce.addEventListener('mouseleave', () => (hovering = false));
-      setInterval(() => {
-        if (hovering || document.hidden) return;
-        msgs[i].classList.remove('is-active');
-        i = (i + 1) % msgs.length;
-        msgs[i].classList.add('is-active');
-      }, 5200);
-    }
-  }
-
-  /* -------------------------------------------------------------------- Hero */
-  const hero = $('[data-hero]');
-  if (hero) {
-    const slides = $$('.hero__slide', hero);
-    const dots = $$('.hero__dot', hero);
-    let index = 0;
-    let timer = null;
-    const show = (n) => {
-      index = (n + slides.length) % slides.length;
-      slides.forEach((s, i) => s.classList.toggle('is-active', i === index));
-      dots.forEach((d, i) => {
-        d.classList.toggle('is-active', i === index);
-        if (i === index) d.setAttribute('aria-current', 'true');
-        else d.removeAttribute('aria-current');
-      });
-    };
-    const pauseBtn = $('[data-pause]', hero);
-    let paused = false;
-    const stop = () => {
-      clearInterval(timer);
-      timer = null;
-    };
-    const play = () => {
-      if (reduceMotion || paused || slides.length < 2) return;
-      stop();
-      timer = setInterval(() => show(index + 1), 7000);
-    };
-    if (pauseBtn) {
-      pauseBtn.addEventListener('click', () => {
-        paused = !paused;
-        pauseBtn.setAttribute('aria-pressed', String(paused));
-        pauseBtn.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-        if (paused) stop();
-        else play();
-      });
-    }
-    dots.forEach((d) =>
-      d.addEventListener('click', () => {
-        show(Number(d.dataset.dot));
-        play();
-      })
-    );
-    hero.addEventListener('mouseenter', stop);
-    hero.addEventListener('mouseleave', play);
-    hero.addEventListener('focusin', stop);
-    hero.addEventListener('focusout', play);
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
-    play();
-  }
-
   /* --------------------------------------------- Category index hover preview */
   const indexList = $('[data-index]');
   if (indexList) {
@@ -254,13 +186,9 @@
               )
               .join('')}</div>`
           : '';
-      const whatsapp = SITE.whatsapp
-        ? `<a class="btn btn--ghost" href="https://wa.me/${esc(SITE.whatsapp)}?text=${encodeURIComponent(`Hi Nixz, I'd like to order the ${p.name} (${money(p.price)}).`)}" rel="noopener">WhatsApp us</a>`
-        : '';
       const sizeRows = (SITE.sizeGuide || [])
         .map((r) => `<tr><th scope="row">${r.size}</th><td>${r.bust}</td><td>${r.hip}</td></tr>`)
         .join('');
-      const mail = `mailto:${esc(SITE.email)}?subject=${encodeURIComponent('Order: ' + p.name)}&body=${encodeURIComponent(`Hi Nixz,\n\nI'd like to order the ${p.name} (${money(p.price)}).\nSize: \n\nThank you!`)}`;
 
       return `<div class="qv__grid">
   <div class="qv__media">
@@ -271,17 +199,8 @@
     <p class="qv__cat">${esc(p.catLabel)}${p.therapist ? ' · Therapist Range' : ''}</p>
     <h2 class="qv__title" id="qv-title">${esc(p.name)}</h2>
     <p class="qv__price">${money(p.price)}</p>
-    <ol class="qv__steps">
-      <li>Tap <strong>Order via chat</strong>, or call us on ${esc(SITE.phone)}.</li>
-      <li>Tell us the piece and your size — we’ll help with fit.</li>
-      <li>Collect in store at La Lucia Mall. Items put on hold must be collected within 3–4 working days.</li>
-    </ol>
-    <div class="qv__actions">
-      <a class="btn" href="contact.html#get-in-touch" data-chat>Order via chat</a>
-      <a class="btn btn--ghost" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a>
-      ${whatsapp}
-      <a class="link" href="${mail}" style="align-self:center">Or email your order</a>
-    </div>
+    ${window.NixzWA.panel(p)}
+    <p class="qv__call">Prefer to talk? <a class="link" href="tel:${esc(SITE.tel)}">Call ${esc(SITE.phone)}</a></p>
     <div class="qv__more">
       <details><summary>Size guide</summary><div>
         <table class="table"><thead><tr><th scope="col">Size</th><th scope="col">Bust cm</th><th scope="col">Hip cm</th></tr></thead><tbody>${sizeRows}</tbody></table>
@@ -322,7 +241,6 @@
         $('[data-qv-main]', qv).src = thumb.dataset.qvThumb;
         $$('.qv__thumb', qv).forEach((t) => t.classList.toggle('is-active', t === thumb));
       }
-      if (e.target.closest('[data-chat]')) qv.close();
     });
 
     qv.addEventListener('close', () => {
@@ -395,91 +313,6 @@
       });
     }
   }
-
-  /* ------------------------------------------------------------ Contact form */
-  const form = $('[data-contact-form]');
-  if (form) {
-    const status = $('[data-form-status]', form);
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!form.reportValidity()) return;
-      const data = Object.fromEntries(new FormData(form).entries());
-      if (data.company) return; // honeypot
-      status.classList.remove('is-error');
-
-      if (SITE.formEndpoint) {
-        status.textContent = 'Sending…';
-        try {
-          const res = await fetch(SITE.formEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(data)
-          });
-          if (!res.ok) throw new Error('Request failed');
-          form.reset();
-          status.textContent = 'Thank you — your message is on its way. We’ll be in touch soon.';
-        } catch (_) {
-          status.classList.add('is-error');
-          status.textContent = `Sorry, that didn’t send. Please call ${SITE.phone} or email ${SITE.email}.`;
-        }
-        return;
-      }
-
-      // No form service configured: hand the enquiry to the visitor's email app.
-      const lines = [`Name: ${data.name}`, `Email: ${data.email}`];
-      if (data.phone) lines.push(`Phone: ${data.phone}`);
-      lines.push('', data.message);
-      window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Website enquiry from ' + data.name)}&body=${encodeURIComponent(lines.join('\n'))}`;
-      status.textContent = `Opening your email app… if nothing happens, please email ${SITE.email}.`;
-    });
-  }
-
-  /* -------------------------------------------------------------- Live chat */
-  // Orders are placed through the Tidio chat (the orange bubble). It loads after the
-  // page has settled; every [data-chat] link opens it and falls back to its href.
-  let chatRequested = false;
-  const loadChat = () => {
-    if (!SITE.tidio || window.__tidioRequested) return;
-    window.__tidioRequested = true;
-    document.tidioChatCode = SITE.tidio;
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://code.tidio.co/${SITE.tidio}.js`;
-    document.body.appendChild(s);
-  };
-  const openChat = () => {
-    try {
-      window.tidioChatApi.show();
-      window.tidioChatApi.open();
-    } catch (_) {
-      /* chat not ready */
-    }
-  };
-  if (SITE.tidio) {
-    const idle = () => setTimeout(loadChat, 1200);
-    if (document.readyState === 'complete') idle();
-    else window.addEventListener('load', idle);
-    ['pointerdown', 'keydown', 'scroll'].forEach((ev) => window.addEventListener(ev, loadChat, { once: true, passive: true }));
-    document.addEventListener('tidioChat-ready', () => {
-      if (chatRequested) openChat();
-    });
-  }
-  document.addEventListener('click', (e) => {
-    const link = e.target.closest('[data-chat]');
-    if (!link || !SITE.tidio) return;
-    if (window.tidioChatApi) {
-      e.preventDefault();
-      openChat();
-      return;
-    }
-    // Still loading: wait briefly for it, otherwise follow the link (contact page).
-    e.preventDefault();
-    chatRequested = true;
-    loadChat();
-    setTimeout(() => {
-      if (!window.tidioChatApi) window.location.href = link.href;
-    }, 3500);
-  });
 
   /* ------------------------------------------------------------------- Misc */
   $$('[data-year]').forEach((el) => (el.textContent = new Date().getFullYear()));
