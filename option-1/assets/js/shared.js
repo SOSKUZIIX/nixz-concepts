@@ -29,6 +29,8 @@
   /* ---------------------------------------------- WhatsApp: message is written for the visitor */
   const WA_ICON =
     '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.1A8 8 0 1 1 8.2 19z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.2 8.6c.3 3.2 2.6 5.5 5.9 6l1-1.4-1.9-1-.8.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.8-1-1.9z" fill="currentColor"/></svg>';
+  const PARCEL_ICON =
+    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   const link = (text) => `https://wa.me/${SITE.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
   const hasSizes = (p) => ['dresses', 'tops', 'pants'].includes(p.cat) || (p.cat === 'layers' && !/scarf/i.test(p.name));
   const sizeList = () => (SITE.sizeGuide || []).map((r) => String(r.size)).concat(['44']);
@@ -37,7 +39,7 @@
     const lines = ["Hi Nixz! I'd like to order:", '', `*${p.name}* (${money(p.price)})`];
     if (p.cat === 'shoes') lines.push('Could you tell me which sizes you have?');
     else if (hasSizes(p)) lines.push(size ? `Size: ${size}${size === '44' ? ' (on request)' : ''}` : "Size: I'm not sure yet, could you help me choose?");
-    lines.push('', "Is it available? I'd like to collect it in store at La Lucia Mall.", '', 'Thank you!');
+    lines.push('', "Is it available? I'd like to know about courier or PUDO delivery, or collecting it in store at La Lucia Mall.", '', 'Thank you!');
     return lines.join('\n');
   };
   const bubble = (text) => esc(text).replace(/\*(.+?)\*/g, '<b>$1</b>');
@@ -51,7 +53,9 @@
     .map((s) => `<button class="sx-size" type="button" aria-pressed="false" data-size="${esc(s)}">${esc(s)}${s === '44' ? ' <small>on request</small>' : ''}</button>`)
     .join('')}</div>`
       : '';
+    const notice = SITE.deliveryNotice ? `<p class="sx-notice">${PARCEL_ICON}<span>${esc(SITE.deliveryNotice)}</span></p>` : '';
     return `<div class="sx-order" data-sx-order data-slug="${esc(p.slug)}">
+  ${notice}
   ${sizes}
   <p class="sx-order__label">Your message <span>(already written for you)</span></p>
   <p class="sx-bubble" data-sx-bubble>${bubble(text)}</p>
